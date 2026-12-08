@@ -35,7 +35,7 @@
   copy:
     src: "/tmp/vmagent-prod"
     dest: "{{ vmagent_bin_dir }}/vmagent"
-    mode: "0755"
+    mode: "0755"    
     owner: root
     group: root
     remote_src: yes
@@ -67,9 +67,9 @@
       }}
   loop: >-
     {{
-      (proxmox_tags_parsed | default([]))
+      (proxmox_tags_parsed | default(hostvars[inventory_hostname]['tags'] | default([])))
       | select('match', '^[a-z][a-z0-9]*_')
-      | reject('match', '^(duration|state)_')
+      | reject('match', '^(duration|state)_') 
       | list
     }}
 
