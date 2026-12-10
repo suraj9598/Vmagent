@@ -35,7 +35,7 @@
   copy:
     src: "/tmp/vmagent-prod"
     dest: "{{ vmagent_bin_dir }}/vmagent"
-    mode: "0755"
+    mode: "0755"    
     owner: root
     group: root
     remote_src: yes
@@ -56,6 +56,22 @@
     owner: "{{ vmagent_user }}"
     group: "{{ vmagent_group }}"
     mode: "0755"
+
+- name: Parse all valid Proxmox key_value tags into vmagent_extra_labels
+  ansible.builtin.set_fact:
+    vmagent_extra_labels: >-
+      {{
+        vmagent_extra_labels | default({}) | combine({
+          item.split('_', 1)[0]: item.split('_', 1)[1]
+        })
+      }}
+  loop: >-
+    {{
+      (proxmox_tags_parsed | default(hostvars[inventory_hostname]['tags'] | default([])))
+      | select('match', '^[a-z][a-z0-9]*_')
+      | reject('match', '^(duration|state)_') 
+      | list
+    }}
 
 - name: Render prometheus.yml config
   template:

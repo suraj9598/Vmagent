@@ -9,10 +9,12 @@ vmagent_user: "vmagent"
 vmagent_group: "vmagent"
 vmagent_data_dir: "/var/lib/vmagent"
 
-
 vmagent_remote_write_url: "http://localhost:8428/api/v1/write"
 
-# These should be overridden by extra-vars
-env: "dev"
-dc: "dc1"
-owner: "sysadmin"
+# LDC defaults (overridden by inventory/group_vars or extra-vars)
+env: "unknown"
+dc: "unknown"
+owner: "unknown"
+az: "noida"
+bare_metal: false
+vmagent_extra_labels: {}
