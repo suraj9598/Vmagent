@@ -7,6 +7,7 @@
       - gzip
     state: present
     update_cache: yes
+    cache_valid_time: 3600
   when: ansible_os_family == "Debian"
 
 - name: Create vmagent group
@@ -24,22 +25,59 @@
     create_home: no
     state: present
 
-- name: Download and unarchive vmagent
-  unarchive:
-    src: "{{ vmagent_download_url }}"
-    dest: "/tmp"
-    remote_src: yes
+- name: Check installed vmagent version
+  ansible.builtin.command: "{{ vmagent_bin_dir }}/vmagent --version"
+  register: vmagent_installed_version
+  failed_when: false
+  changed_when: false
+
+- name: Determine whether vmagent needs installation or upgrade
+  ansible.builtin.set_fact:
+    vmagent_needs_install: >-
+      {{
+        (vmagent_installed_version.rc | default(1)) != 0
+        or ('v' ~ vmagent_version) not in (
+          (vmagent_installed_version.stdout | default(''))
+          ~ (vmagent_installed_version.stderr | default(''))
+        )
+      }}
+
+- name: Create temporary extraction directory
+  file:
+    path: "/tmp/vmutils_extract"
+    state: directory
+    mode: "0755"
+  when: vmagent_needs_install | bool
+
+- name: Download vmutils archive
+  get_url:
+    url: "{{ vmagent_download_url }}"
+    dest: "/tmp/vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz"
+    mode: "0644"
+    timeout: 300
   register: vmagent_download
+  retries: 3
+  delay: 10
+  until: vmagent_download is succeeded
+  when: vmagent_needs_install | bool
+
+- name: Unarchive vmagent
+  unarchive:
+    src: "/tmp/vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz"
+    dest: "/tmp/vmutils_extract"
+    remote_src: yes
+  when: vmagent_needs_install | bool
 
 - name: Install vmagent binary
   copy:
-    src: "/tmp/vmagent-prod"
+    src: "/tmp/vmutils_extract/vmagent-prod"
     dest: "{{ vmagent_bin_dir }}/vmagent"
-    mode: "0755"    
+    mode: "0755"
     owner: root
     group: root
     remote_src: yes
   notify: restart vmagent
+  when: vmagent_needs_install | bool
 
 - name: Create configuration directory
   file:
@@ -57,6 +95,18 @@
     group: "{{ vmagent_group }}"
     mode: "0755"
 
+- name: Set dc from Proxmox server hostvar when available
+  ansible.builtin.set_fact:
+    vmagent_extra_labels: >-
+      {{
+        vmagent_extra_labels | default({}) | combine({
+          'dc': hostvars[inventory_hostname]['server']
+        })
+      }}
+  when:
+    - hostvars[inventory_hostname]['server'] is defined
+    - hostvars[inventory_hostname]['server'] | length > 0
+
 - name: Parse all valid Proxmox key_value tags into vmagent_extra_labels
   ansible.builtin.set_fact:
     vmagent_extra_labels: >-
@@ -67,9 +117,10 @@
       }}
   loop: >-
     {{
-      (proxmox_tags_parsed | default(hostvars[inventory_hostname]['tags'] | default([])))
+      (proxmox_tags_parsed | default(hostvars[inventory_hostname].get('tags'), true) | default([], true))
+      | select('string')
       | select('match', '^[a-z][a-z0-9]*_')
-      | reject('match', '^(duration|state)_') 
+      | reject('match', '^(duration|state)_')
       | list
     }}
 
@@ -100,8 +151,9 @@
 
 - name: Cleanup temporary files
   file:
-    path: "/tmp/{{ item }}"
+    path: "{{ item }}"
     state: absent
-  with_items:
-    - vmagent-prod
-    - vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz
+  loop:
+    - "/tmp/vmutils_extract"
+    - "/tmp/vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz"
+  when: vmagent_needs_install | bool

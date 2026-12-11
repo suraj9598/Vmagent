@@ -9,6 +9,7 @@ Group={{ vmagent_group }}
 ExecStart={{ vmagent_bin_dir }}/vmagent \
   -promscrape.config={{ vmagent_config_dir }}/prometheus.yml \
   -remoteWrite.tmpDataPath={{ vmagent_data_dir }}/remotewrite-data \
+  -remoteWrite.maxDiskUsagePerURL={{ vmagent_max_disk_usage }} \
   -remoteWrite.url={{ vmagent_remote_write_url }}
 Restart=always
 RestartSec=10

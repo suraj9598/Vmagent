@@ -1,13 +1,14 @@
+{% set effective_dc = (vmagent_extra_labels | default({})).get('dc', dc) %}
 global:
   scrape_interval: 15s
   external_labels:
-{% set base = {'az': az, 'dc': dc, 'env': env, 'owner': owner, 'bare_metal': bare_metal | string | lower} %}
+{% set base = {'az': az, 'dc': effective_dc, 'env': env, 'owner': owner, 'bare_metal': bare_metal | string | lower} %}
 {% for k, v in (base | combine(vmagent_extra_labels | default({}))).items() | sort %}
     {{ k }}: "{{ v }}"
 {% endfor %}
 
 scrape_configs:
-  - job_name: "{{ dc }}"
+  - job_name: "{{ effective_dc }}"
     static_configs:
       - targets:
           - "{{ ansible_default_ipv4.address }}:9100"

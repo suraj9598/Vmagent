@@ -10,6 +10,7 @@ vmagent_group: "vmagent"
 vmagent_data_dir: "/var/lib/vmagent"
 
 vmagent_remote_write_url: "http://localhost:8428/api/v1/write"
+vmagent_max_disk_usage: "1GB"
 
 # LDC defaults (overridden by inventory/group_vars or extra-vars)
 env: "unknown"
