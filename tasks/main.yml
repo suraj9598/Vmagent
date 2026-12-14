@@ -104,18 +104,6 @@
     group: "{{ vmagent_group }}"
     mode: "0755"
 
-- name: Set dc from Proxmox server hostvar when available
-  ansible.builtin.set_fact:
-    vmagent_extra_labels: >-
-      {{
-        vmagent_extra_labels | default({}) | combine({
-          'dc': hostvars[inventory_hostname]['server']
-        })
-      }}
-  when:
-    - hostvars[inventory_hostname]['server'] is defined
-    - hostvars[inventory_hostname]['server'] | length > 0
-
 - name: Parse all valid Proxmox key_value tags into vmagent_extra_labels
   ansible.builtin.set_fact:
     vmagent_extra_labels: >-

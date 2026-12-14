@@ -12,9 +12,9 @@ vmagent_data_dir: "/var/lib/vmagent"
 vmagent_remote_write_url: "http://localhost:8428/api/v1/write"
 vmagent_max_disk_usage: "1GB"
 
-# LDC defaults (overridden by inventory/group_vars or extra-vars)
+# LDC defaults (overridden by Proxmox tags or extra-vars)
 env: "unknown"
-dc: "unknown"
+node: "unknown"
 owner: "unknown"
 az: "noida"
 bare_metal: false
