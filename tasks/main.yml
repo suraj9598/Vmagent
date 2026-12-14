@@ -30,6 +30,7 @@
   register: vmagent_installed_version
   failed_when: false
   changed_when: false
+  check_mode: false
 
 - name: Determine whether vmagent needs installation or upgrade
   ansible.builtin.set_fact:
@@ -47,7 +48,9 @@
     path: "/tmp/vmutils_extract"
     state: directory
     mode: "0755"
-  when: vmagent_needs_install | bool
+  when:
+    - vmagent_needs_install | bool
+    - not ansible_check_mode
 
 - name: Download vmutils archive
   get_url:
@@ -59,14 +62,18 @@
   retries: 3
   delay: 10
   until: vmagent_download is succeeded
-  when: vmagent_needs_install | bool
+  when:
+    - vmagent_needs_install | bool
+    - not ansible_check_mode
 
 - name: Unarchive vmagent
   unarchive:
     src: "/tmp/vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz"
     dest: "/tmp/vmutils_extract"
     remote_src: yes
-  when: vmagent_needs_install | bool
+  when:
+    - vmagent_needs_install | bool
+    - not ansible_check_mode
 
 - name: Install vmagent binary
   copy:
@@ -77,7 +84,9 @@
     group: root
     remote_src: yes
   notify: restart vmagent
-  when: vmagent_needs_install | bool
+  when:
+    - vmagent_needs_install | bool
+    - not ansible_check_mode
 
 - name: Create configuration directory
   file:
@@ -148,6 +157,7 @@
     state: started
     enabled: yes
     daemon_reload: yes
+  when: not (ansible_check_mode and (vmagent_needs_install | bool))
 
 - name: Cleanup temporary files
   file:
@@ -156,4 +166,6 @@
   loop:
     - "/tmp/vmutils_extract"
     - "/tmp/vmutils-{{ vmagent_arch }}-v{{ vmagent_version }}.tar.gz"
-  when: vmagent_needs_install | bool
+  when:
+    - vmagent_needs_install | bool
+    - not ansible_check_mode
