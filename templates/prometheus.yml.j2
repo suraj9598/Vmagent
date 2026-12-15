@@ -1,8 +1,10 @@
 global:
   scrape_interval: 15s
   external_labels:
-{% set base = {'az': az, 'env': env, 'node': node, 'owner': owner, 'bare_metal': bare_metal | string | lower} %}
-{% for k, v in (base | combine(vmagent_extra_labels | default({}))).items() | sort %}
+{% set extra = vmagent_extra_labels | default({}) %}
+{% set effective_node = extra.get('node', node) %}
+{% set base = {'az': az, 'dc': extra.get('dc', effective_node), 'env': env, 'node': effective_node, 'owner': owner, 'bare_metal': bare_metal | string | lower} %}
+{% for k, v in (base | combine(extra)).items() | sort %}
     {{ k }}: "{{ v }}"
 {% endfor %}
 
