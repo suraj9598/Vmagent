@@ -1,15 +1,4 @@
 ---
-- name: Install dependencies
-  apt:
-    name:
-      - ca-certificates
-      - tar
-      - gzip
-    state: present
-    update_cache: yes
-    cache_valid_time: 3600
-  when: ansible_os_family == "Debian"
-
 - name: Create vmagent group
   group:
     name: "{{ vmagent_group }}"
@@ -42,6 +31,19 @@
           ~ (vmagent_installed_version.stderr | default(''))
         )
       }}
+
+- name: Install dependencies
+  apt:
+    name:
+      - ca-certificates
+      - tar
+      - gzip
+    state: present
+    update_cache: yes
+    cache_valid_time: 3600
+  when:
+    - ansible_os_family == "Debian"
+    - vmagent_needs_install | bool
 
 - name: Create temporary extraction directory
   file:
